@@ -1,25 +1,393 @@
-import logo from './logo.svg';
-import './App.css';
+import React, { useState, useEffect } from "react";
+import useFetchJobs from "./useFetchJobs";
+import { Spinner, Form, Row, Col, Button, ProgressBar } from "react-bootstrap";
+import Job from "./Job";
+import "bootstrap/dist/css/bootstrap.min.css";
+import { motion } from "framer-motion";
 
-function App() {
-  return (
-    <div className="App">
-      <header className="App-header">
-        <img src={logo} className="App-logo" alt="logo" />
-        <p>
-          Edit <code>src/App.js</code> and save to reload.
-        </p>
-        <a
-          className="App-link"
-          href="https://reactjs.org"
-          target="_blank"
-          rel="noopener noreferrer"
+const defaultAvatar = "https://cdn-icons-png.flaticon.com/512/3135/3135715.png";
+
+export default function App() {
+  const [user, setUser] = useState(localStorage.getItem("user") || null);
+  const [isSignup, setIsSignup] = useState(false);
+  const [authData, setAuthData] = useState({ email: "", password: "", name: "" });
+  const [profile, setProfile] = useState({
+    name: "Your Name",
+    title: "Frontend Developer",
+    image: defaultAvatar,
+    resume: "",
+  });
+  const [params, setParams] = useState({ search: "", location: "", type: "" });
+  const { jobs, loading, error } = useFetchJobs(params);
+
+  useEffect(() => {
+    if (user) {
+      const stored = JSON.parse(localStorage.getItem(`profile_${user}`));
+      if (stored) setProfile(stored);
+    }
+  }, [user]);
+
+  useEffect(() => {
+    if (user) {
+      localStorage.setItem(`profile_${user}`, JSON.stringify(profile));
+    }
+  }, [profile, user]);
+
+  const handleAuthChange = (e) => {
+    const { name, value } = e.target;
+    setAuthData((prev) => ({ ...prev, [name]: value }));
+  };
+
+  const handleSignup = (e) => {
+    e.preventDefault();
+    const users = JSON.parse(localStorage.getItem("users") || "[]");
+    if (users.find((u) => u.email === authData.email)) {
+      alert("User already exists. Please sign in.");
+      setIsSignup(false);
+    } else {
+      users.push(authData);
+      localStorage.setItem("users", JSON.stringify(users));
+      localStorage.setItem("user", authData.email);
+      setUser(authData.email);
+      localStorage.setItem(
+        `profile_${authData.email}`,
+        JSON.stringify({
+          name: authData.name,
+          title: "Frontend Developer",
+          image: defaultAvatar,
+          resume: "",
+        })
+      );
+    }
+  };
+
+  const handleSignin = (e) => {
+    e.preventDefault();
+    const users = JSON.parse(localStorage.getItem("users") || "[]");
+    const found = users.find(
+      (u) => u.email === authData.email && u.password === authData.password
+    );
+    if (found) {
+      localStorage.setItem("user", authData.email);
+      setUser(authData.email);
+    } else {
+      alert("Invalid credentials. Try again or sign up.");
+    }
+  };
+
+  const handleLogout = () => {
+    localStorage.removeItem("user");
+    setUser(null);
+  };
+
+  const handleParamChange = (e) => {
+    const { name, value } = e.target;
+    setParams((prev) => ({ ...prev, [name]: value }));
+  };
+
+  const handleImageUpload = (e) => {
+    const file = e.target.files[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onloadend = () => setProfile((prev) => ({ ...prev, image: reader.result }));
+      reader.readAsDataURL(file);
+    }
+  };
+
+  const handleResumeUpload = (e) => {
+    const file = e.target.files[0];
+    if (file) {
+      setProfile((prev) => ({ ...prev, resume: file.name }));
+    }
+  };
+
+  const handleProfileChange = (field, value) => {
+    setProfile((prev) => ({ ...prev, [field]: value }));
+  };
+
+  // ---------------- AUTH PAGE ----------------
+  if (!user) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gradient-to-tr from-blue-500 via-purple-600 to-pink-500 text-white">
+        <motion.div
+          initial={{ opacity: 0, y: 40 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.6 }}
+          className="w-full max-w-md p-8 rounded-2xl shadow-2xl bg-white/10 backdrop-blur-lg border border-white/30 text-center"
         >
-          Learn React
-        </a>
-      </header>
+          <img
+            src={defaultAvatar}
+            alt="avatar"
+            className="w-20 h-20 mx-auto mb-4 rounded-full border-2 border-white"
+          />
+          <h3 className="text-2xl font-bold mb-4">
+            {isSignup ? "Create Account" : "Welcome Back"}
+          </h3>
+          <form onSubmit={isSignup ? handleSignup : handleSignin} className="space-y-3">
+            {isSignup && (
+              <input
+                type="text"
+                name="name"
+                value={authData.name}
+                onChange={handleAuthChange}
+                placeholder="Full Name"
+                required
+                className="w-full p-2 rounded-md text-gray-900"
+              />
+            )}
+            <input
+              type="email"
+              name="email"
+              value={authData.email}
+              onChange={handleAuthChange}
+              placeholder="Email"
+              required
+              className="w-full p-2 rounded-md text-gray-900"
+            />
+            <input
+              type="password"
+              name="password"
+              value={authData.password}
+              onChange={handleAuthChange}
+              placeholder="Password"
+              required
+              className="w-full p-2 rounded-md text-gray-900"
+            />
+            <button
+              type="submit"
+              className="w-full py-2 rounded-md font-semibold bg-gradient-to-r from-cyan-400 to-blue-500 hover:from-blue-500 hover:to-cyan-400 transition"
+            >
+              {isSignup ? "Sign Up" : "Sign In"}
+            </button>
+          </form>
+          <div className="mt-4">
+            {isSignup ? (
+              <p>
+                Already have an account?{" "}
+                <button
+                  onClick={() => setIsSignup(false)}
+                  className="underline hover:text-cyan-300"
+                >
+                  Sign In
+                </button>
+              </p>
+            ) : (
+              <p>
+                New here?{" "}
+                <button
+                  onClick={() => setIsSignup(true)}
+                  className="underline hover:text-cyan-300"
+                >
+                  Sign Up
+                </button>
+              </p>
+            )}
+          </div>
+        </motion.div>
+      </div>
+    );
+  }
+
+  // ---------------- MAIN PAGE ----------------
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-gray-100">
+      {/* Navbar */}
+      <motion.nav
+        initial={{ y: -40, opacity: 0 }}
+        animate={{ y: 0, opacity: 1 }}
+        transition={{ duration: 0.6 }}
+        className="flex justify-between items-center bg-white/70 backdrop-blur-lg shadow-md rounded-xl mx-6 mt-4 px-6 py-3"
+      >
+        <h3 className="text-2xl font-bold text-blue-600">💼 GitHub Jobs Pro</h3>
+        <div className="flex items-center gap-3">
+          <span className="text-gray-600 font-semibold">{user}</span>
+          <img
+            src={profile.image}
+            alt="avatar"
+            className="w-10 h-10 rounded-full border border-gray-300"
+          />
+          <button
+            onClick={handleLogout}
+            className="text-sm bg-red-500 text-white px-3 py-1 rounded-md hover:bg-red-600 transition"
+          >
+            Logout
+          </button>
+        </div>
+      </motion.nav>
+
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 p-6">
+        {/* PROFILE SIDEBAR */}
+        <motion.div
+          initial={{ opacity: 0, x: -30 }}
+          animate={{ opacity: 1, x: 0 }}
+          transition={{ duration: 0.6 }}
+          className="bg-white/80 backdrop-blur-md rounded-2xl shadow-md p-6 col-span-1"
+        >
+          <div className="text-center">
+            <img
+              src={profile.image}
+              alt="avatar"
+              className="w-24 h-24 mx-auto rounded-full mb-3"
+            />
+            <button
+              onClick={() => document.getElementById("imageUpload").click()}
+              className="text-sm text-blue-600 hover:underline"
+            >
+              Change Photo
+            </button>
+            <input
+              id="imageUpload"
+              type="file"
+              accept="image/*"
+              className="hidden"
+              onChange={handleImageUpload}
+            />
+
+            <input
+              type="text"
+              value={profile.name}
+              onChange={(e) => handleProfileChange("name", e.target.value)}
+              className="block w-full mt-3 text-center font-semibold border-none bg-transparent focus:outline-none"
+            />
+            <input
+              type="text"
+              value={profile.title}
+              onChange={(e) => handleProfileChange("title", e.target.value)}
+              className="block w-full text-center text-gray-500 border-none bg-transparent focus:outline-none"
+            />
+
+            <button
+              onClick={() => document.getElementById("resumeUpload").click()}
+              className="mt-3 text-sm px-3 py-1 bg-blue-500 text-white rounded-md hover:bg-blue-600 transition"
+            >
+              📄 Upload Resume
+            </button>
+            <input
+              id="resumeUpload"
+              type="file"
+              accept=".pdf,.doc,.docx"
+              className="hidden"
+              onChange={handleResumeUpload}
+            />
+            {profile.resume && (
+              <p className="text-green-600 text-sm mt-2">✅ {profile.resume}</p>
+            )}
+          </div>
+
+          <hr className="my-4" />
+
+          <h6 className="text-blue-600 font-bold mb-2">Top Skills</h6>
+          <div className="space-y-3">
+            <div>
+              <p>React.js</p>
+              <ProgressBar now={90} label={`90%`} />
+            </div>
+            <div>
+              <p>Node.js</p>
+              <ProgressBar now={80} label={`80%`} />
+            </div>
+            <div>
+              <p>UI/UX</p>
+              <ProgressBar now={70} label={`70%`} />
+            </div>
+          </div>
+        </motion.div>
+
+        {/* JOB FEED */}
+        <motion.div
+          initial={{ opacity: 0, y: 30 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.6 }}
+          className="col-span-2 bg-white/80 backdrop-blur-md rounded-2xl shadow-md p-6"
+        >
+          <Form>
+            <div className="grid grid-cols-1 md:grid-cols-5 gap-3">
+              <Form.Control
+                name="search"
+                type="text"
+                placeholder="🔍 Job title, skills, or company"
+                value={params.search}
+                onChange={handleParamChange}
+                className="col-span-2"
+              />
+              <Form.Control
+                name="location"
+                type="text"
+                placeholder="📍 Location (e.g. Bengaluru, Remote)"
+                value={params.location}
+                onChange={handleParamChange}
+                className="col-span-2"
+              />
+              <Form.Select
+                name="type"
+                value={params.type}
+                onChange={handleParamChange}
+                className="col-span-1"
+              >
+                <option value="">All Types</option>
+                <option value="Remote">Remote</option>
+                <option value="Hybrid">Hybrid</option>
+                <option value="On-site">On-site</option>
+              </Form.Select>
+            </div>
+          </Form>
+
+          {loading && (
+            <div className="text-center my-6">
+              <Spinner animation="border" variant="primary" />
+              <p className="text-gray-500 mt-2">Loading fresh job listings...</p>
+            </div>
+          )}
+
+          {error && (
+            <p className="text-center text-red-600 mt-4">
+              ⚠️ Failed to load jobs. Try again later.
+            </p>
+          )}
+
+          {!loading && Array.isArray(jobs) && jobs.length > 0 ? (
+            jobs.map((job, index) => (
+              <motion.div
+                key={job.id || index}
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: index * 0.05 }}
+              >
+                <Job job={job} />
+              </motion.div>
+            ))
+          ) : (
+            !loading && (
+              <p className="text-center text-gray-500 mt-4">
+                😕 No jobs found. Try different filters.
+              </p>
+            )
+          )}
+        </motion.div>
+      </div>
+
+      <footer className="text-center text-gray-600 my-6">
+        🌟 Built with ❤️ by <b>Soumitra Mahapatra</b> — <b>GitHub Jobs Pro</b>
+      </footer>
     </div>
   );
 }
 
-export default App;
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

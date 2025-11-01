@@ -36,3 +36,24 @@
     transform: rotate(360deg);
   }
 }
+body {
+  background-color: #f3f4f7;
+  font-family: "Inter", sans-serif;
+}
+
+.footer {
+  background: #fff;
+  color: #6c757d;
+  border-top: 1px solid #dee2e6;
+}
+
+.card:hover {
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.1);
+  transition: 0.3s;
+}
+
+.form-control,
+.form-select {
+  padding: 10px 12px;
+  font-size: 0.95rem;
+}
