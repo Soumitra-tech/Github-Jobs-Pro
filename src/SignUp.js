@@ -9,34 +9,50 @@ export default function SignUp() {
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    if (form.password !== form.confirm) {
-      setError("Passwords do not match!");
-      return;
-    }
-    localStorage.setItem("user", JSON.stringify(form));
+    if (form.password !== form.confirm)
+      return setError("Passwords do not match");
+
+    const users = JSON.parse(localStorage.getItem("users") || "[]");
+    if (users.find((u) => u.email === form.email))
+      return setError("User already exists");
+
+    users.push({ email: form.email, password: form.password });
+    localStorage.setItem("users", JSON.stringify(users));
+    alert("Account created! Please sign in.");
     navigate("/signin");
   };
 
   return (
-    <Container
-      className="d-flex align-items-center justify-content-center"
-      style={{ minHeight: "100vh" }}
+    <div
+      style={{
+        background: "linear-gradient(135deg, #007bff 0%, #e9f2ff 100%)",
+        minHeight: "100vh",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+      }}
     >
-      <div style={{ maxWidth: "400px", width: "100%" }}>
-        <Card className="shadow-sm border-0">
+      <Container style={{ maxWidth: "400px" }}>
+        <Card
+          className="shadow-lg border-0"
+          style={{ borderRadius: "16px", background: "white" }}
+        >
           <Card.Body>
-            <h3 className="text-center mb-4 text-primary">Create Account</h3>
+            <h3 className="text-center mb-4" style={{ color: "#007bff" }}>
+              Create Account
+            </h3>
             {error && <Alert variant="danger">{error}</Alert>}
             <Form onSubmit={handleSubmit}>
               <Form.Group className="mb-3">
                 <Form.Label>Email</Form.Label>
                 <Form.Control
                   type="email"
-                  required
+                  placeholder="Enter your email"
                   value={form.email}
                   onChange={(e) =>
                     setForm({ ...form, email: e.target.value })
                   }
+                  required
                 />
               </Form.Group>
 
@@ -44,11 +60,12 @@ export default function SignUp() {
                 <Form.Label>Password</Form.Label>
                 <Form.Control
                   type="password"
-                  required
+                  placeholder="Enter password"
                   value={form.password}
                   onChange={(e) =>
                     setForm({ ...form, password: e.target.value })
                   }
+                  required
                 />
               </Form.Group>
 
@@ -56,31 +73,41 @@ export default function SignUp() {
                 <Form.Label>Confirm Password</Form.Label>
                 <Form.Control
                   type="password"
-                  required
+                  placeholder="Re-enter password"
                   value={form.confirm}
                   onChange={(e) =>
                     setForm({ ...form, confirm: e.target.value })
                   }
+                  required
                 />
               </Form.Group>
 
-              <Button type="submit" className="w-100 btn-primary">
+              <Button
+                variant="primary"
+                type="submit"
+                className="w-100"
+                style={{ borderRadius: "8px" }}
+              >
                 Sign Up
               </Button>
             </Form>
+
             <div className="text-center mt-3">
-              Already have an account?{" "}
+              <span>Already have an account? </span>
               <Button
                 variant="link"
                 onClick={() => navigate("/signin")}
-                className="p-0"
+                className="p-0 text-primary"
               >
                 Sign In
               </Button>
             </div>
           </Card.Body>
         </Card>
-      </div>
-    </Container>
+      </Container>
+    </div>
   );
 }
+
+
+

@@ -1,9 +1,10 @@
 import React, { useState, useEffect } from "react";
 import useFetchJobs from "./useFetchJobs";
-import { Spinner, Form, Row, Col, Button, ProgressBar } from "react-bootstrap";
+import { Spinner, Form, ProgressBar } from "react-bootstrap";
 import Job from "./Job";
 import "bootstrap/dist/css/bootstrap.min.css";
 import { motion } from "framer-motion";
+import ProfileModal from "./ProfileModal";
 
 const defaultAvatar = "https://cdn-icons-png.flaticon.com/512/3135/3135715.png";
 
@@ -14,25 +15,33 @@ export default function App() {
   const [profile, setProfile] = useState({
     name: "Your Name",
     title: "Frontend Developer",
+    bio: "",
+    skills: "",
     image: defaultAvatar,
     resume: "",
   });
   const [params, setParams] = useState({ search: "", location: "", type: "" });
   const { jobs, loading, error } = useFetchJobs(params);
+  const [showModal, setShowModal] = useState(false);
 
+  // ✅ Load saved profile on mount or when user changes
   useEffect(() => {
     if (user) {
-      const stored = JSON.parse(localStorage.getItem(`profile_${user}`));
-      if (stored) setProfile(stored);
+      const savedProfile = localStorage.getItem(`profile_${user}`);
+      if (savedProfile) {
+        setProfile(JSON.parse(savedProfile));
+      }
     }
   }, [user]);
 
+  // ✅ Save profile changes to localStorage (always up to date)
   useEffect(() => {
     if (user) {
       localStorage.setItem(`profile_${user}`, JSON.stringify(profile));
     }
   }, [profile, user]);
 
+  // ---------------- AUTH HANDLERS ----------------
   const handleAuthChange = (e) => {
     const { name, value } = e.target;
     setAuthData((prev) => ({ ...prev, [name]: value }));
@@ -41,23 +50,28 @@ export default function App() {
   const handleSignup = (e) => {
     e.preventDefault();
     const users = JSON.parse(localStorage.getItem("users") || "[]");
+
     if (users.find((u) => u.email === authData.email)) {
       alert("User already exists. Please sign in.");
       setIsSignup(false);
     } else {
       users.push(authData);
       localStorage.setItem("users", JSON.stringify(users));
-      localStorage.setItem("user", authData.email);
-      setUser(authData.email);
-      localStorage.setItem(
-        `profile_${authData.email}`,
-        JSON.stringify({
-          name: authData.name,
-          title: "Frontend Developer",
-          image: defaultAvatar,
-          resume: "",
-        })
-      );
+
+      const newProfile = {
+        name: authData.name,
+        title: "Frontend Developer",
+        bio: "",
+        skills: "",
+        image: defaultAvatar,
+        resume: "",
+      };
+
+      localStorage.setItem(`profile_${authData.email}`, JSON.stringify(newProfile));
+
+      alert("✅ Account created successfully! Please sign in now.");
+      setIsSignup(false);
+      setAuthData({ email: "", password: "", name: "" });
     }
   };
 
@@ -67,9 +81,25 @@ export default function App() {
     const found = users.find(
       (u) => u.email === authData.email && u.password === authData.password
     );
+
     if (found) {
       localStorage.setItem("user", authData.email);
       setUser(authData.email);
+
+      // ✅ Restore profile immediately after login
+      const savedProfile = localStorage.getItem(`profile_${authData.email}`);
+      if (savedProfile) {
+        setProfile(JSON.parse(savedProfile));
+      } else {
+        setProfile({
+          name: found.name || "Your Name",
+          title: "Frontend Developer",
+          bio: "",
+          skills: "",
+          image: defaultAvatar,
+          resume: "",
+        });
+      }
     } else {
       alert("Invalid credentials. Try again or sign up.");
     }
@@ -80,6 +110,7 @@ export default function App() {
     setUser(null);
   };
 
+  // ---------------- PROFILE HANDLERS ----------------
   const handleParamChange = (e) => {
     const { name, value } = e.target;
     setParams((prev) => ({ ...prev, [name]: value }));
@@ -87,22 +118,24 @@ export default function App() {
 
   const handleImageUpload = (e) => {
     const file = e.target.files[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onloadend = () => setProfile((prev) => ({ ...prev, image: reader.result }));
-      reader.readAsDataURL(file);
-    }
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      const updated = { ...profile, image: reader.result };
+      setProfile(updated);
+      localStorage.setItem(`profile_${user}`, JSON.stringify(updated));
+    };
+    reader.readAsDataURL(file);
   };
 
   const handleResumeUpload = (e) => {
     const file = e.target.files[0];
-    if (file) {
-      setProfile((prev) => ({ ...prev, resume: file.name }));
-    }
-  };
+    if (!file) return;
 
-  const handleProfileChange = (field, value) => {
-    setProfile((prev) => ({ ...prev, [field]: value }));
+    const updated = { ...profile, resume: file.name };
+    setProfile(updated);
+    localStorage.setItem(`profile_${user}`, JSON.stringify(updated));
   };
 
   // ---------------- AUTH PAGE ----------------
@@ -123,6 +156,7 @@ export default function App() {
           <h3 className="text-2xl font-bold mb-4">
             {isSignup ? "Create Account" : "Welcome Back"}
           </h3>
+
           <form onSubmit={isSignup ? handleSignup : handleSignin} className="space-y-3">
             {isSignup && (
               <input
@@ -160,6 +194,7 @@ export default function App() {
               {isSignup ? "Sign Up" : "Sign In"}
             </button>
           </form>
+
           <div className="mt-4">
             {isSignup ? (
               <p>
@@ -202,7 +237,7 @@ export default function App() {
         <div className="flex items-center gap-3">
           <span className="text-gray-600 font-semibold">{user}</span>
           <img
-            src={profile.image}
+            src={profile.image || defaultAvatar}
             alt="avatar"
             className="w-10 h-10 rounded-full border border-gray-300"
           />
@@ -216,7 +251,7 @@ export default function App() {
       </motion.nav>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6 p-6">
-        {/* PROFILE SIDEBAR */}
+        {/* Profile Sidebar */}
         <motion.div
           initial={{ opacity: 0, x: -30 }}
           animate={{ opacity: 1, x: 0 }}
@@ -225,7 +260,7 @@ export default function App() {
         >
           <div className="text-center">
             <img
-              src={profile.image}
+              src={profile.image || defaultAvatar}
               alt="avatar"
               className="w-24 h-24 mx-auto rounded-full mb-3"
             />
@@ -243,18 +278,18 @@ export default function App() {
               onChange={handleImageUpload}
             />
 
-            <input
-              type="text"
-              value={profile.name}
-              onChange={(e) => handleProfileChange("name", e.target.value)}
-              className="block w-full mt-3 text-center font-semibold border-none bg-transparent focus:outline-none"
-            />
-            <input
-              type="text"
-              value={profile.title}
-              onChange={(e) => handleProfileChange("title", e.target.value)}
-              className="block w-full text-center text-gray-500 border-none bg-transparent focus:outline-none"
-            />
+            <h4 className="mt-3 text-lg font-semibold">{profile.name}</h4>
+            <p className="text-gray-500">{profile.title}</p>
+            {profile.bio && (
+              <p className="mt-2 text-gray-600 italic text-sm">{profile.bio}</p>
+            )}
+
+            <button
+              onClick={() => setShowModal(true)}
+              className="mt-3 text-sm px-3 py-1 bg-gradient-to-r from-blue-500 to-indigo-600 text-white rounded-md hover:from-indigo-600 hover:to-blue-500 transition"
+            >
+              ✏️ Edit Profile
+            </button>
 
             <button
               onClick={() => document.getElementById("resumeUpload").click()}
@@ -278,22 +313,41 @@ export default function App() {
 
           <h6 className="text-blue-600 font-bold mb-2">Top Skills</h6>
           <div className="space-y-3">
-            <div>
-              <p>React.js</p>
-              <ProgressBar now={90} label={`90%`} />
-            </div>
-            <div>
-              <p>Node.js</p>
-              <ProgressBar now={80} label={`80%`} />
-            </div>
-            <div>
-              <p>UI/UX</p>
-              <ProgressBar now={70} label={`70%`} />
-            </div>
+            {profile.skills && profile.skills.trim() !== "" ? (
+              profile.skills.split(",").map((skill, index) => (
+                <motion.div
+                  key={index}
+                  initial={{ opacity: 0, x: -20 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  transition={{ delay: index * 0.1 }}
+                >
+                  <p className="font-medium">{skill.trim()}</p>
+                  <ProgressBar
+                    now={65 + (index * 7) % 25}
+                    label={`${65 + (index * 7) % 25}%`}
+                  />
+                </motion.div>
+              ))
+            ) : (
+              <>
+                <div>
+                  <p>React.js</p>
+                  <ProgressBar now={90} label={`90%`} />
+                </div>
+                <div>
+                  <p>Node.js</p>
+                  <ProgressBar now={80} label={`80%`} />
+                </div>
+                <div>
+                  <p>UI/UX</p>
+                  <ProgressBar now={70} label={`70%`} />
+                </div>
+              </>
+            )}
           </div>
         </motion.div>
 
-        {/* JOB FEED */}
+        {/* Job Feed */}
         <motion.div
           initial={{ opacity: 0, y: 30 }}
           animate={{ opacity: 1, y: 0 }}
@@ -313,7 +367,7 @@ export default function App() {
               <Form.Control
                 name="location"
                 type="text"
-                placeholder="📍 Location (e.g. Bengaluru, Remote)"
+                placeholder="📍 Location (e.g. USA, Remote)"
                 value={params.location}
                 onChange={handleParamChange}
                 className="col-span-2"
@@ -369,9 +423,25 @@ export default function App() {
       <footer className="text-center text-gray-600 my-6">
         🌟 Built with ❤️ by <b>Soumitra Mahapatra</b> — <b>GitHub Jobs Pro</b>
       </footer>
+
+      {/* Profile Modal */}
+      <ProfileModal
+        show={showModal}
+        onClose={() => setShowModal(false)}
+        profile={profile}
+        onSave={(data) => {
+          setProfile(data);
+          localStorage.setItem(`profile_${user}`, JSON.stringify(data));
+        }}
+      />
     </div>
   );
 }
+
+
+
+
+
 
 
 
