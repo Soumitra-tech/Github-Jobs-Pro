@@ -1,5 +1,5 @@
 import React from "react";
-import { Navbar, Nav, Container, Button } from "react-bootstrap";
+import { Navbar, Nav, Container, Button, Image } from "react-bootstrap";
 import { useNavigate } from "react-router-dom";
 
 export default function AppNavbar() {
@@ -10,10 +10,25 @@ export default function AppNavbar() {
       <Container>
         <Navbar.Brand
           onClick={() => navigate("/")}
-          style={{ cursor: "pointer", fontWeight: "600", color: "#0A58CA" }}
+          style={{
+            cursor: "pointer",
+            fontWeight: "600",
+            color: "#0A58CA",
+            display: "flex",
+            alignItems: "center",
+            gap: "10px",
+          }}
         >
-          GitHub Jobs App
+          <Image
+            src="/logo.png" // ✅ Make sure logo.png is placed inside the public folder
+            alt="JobFinder Logo"
+            width="40"
+            height="40"
+            roundedCircle
+          />
+          JobFinder
         </Navbar.Brand>
+
         <Navbar.Toggle aria-controls="basic-navbar-nav" />
         <Navbar.Collapse id="basic-navbar-nav">
           <Nav className="ms-auto">
@@ -33,3 +48,4 @@ export default function AppNavbar() {
     </Navbar>
   );
 }
+

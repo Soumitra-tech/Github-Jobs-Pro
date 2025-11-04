@@ -14,7 +14,7 @@ export default function App() {
   const [authData, setAuthData] = useState({ email: "", password: "", name: "" });
   const [profile, setProfile] = useState({
     name: "Your Name",
-    title: "Frontend Developer",
+    title: "Field",
     bio: "",
     skills: "",
     image: defaultAvatar,
@@ -24,24 +24,17 @@ export default function App() {
   const { jobs, loading, error } = useFetchJobs(params);
   const [showModal, setShowModal] = useState(false);
 
-  // ✅ Load saved profile on mount or when user changes
   useEffect(() => {
     if (user) {
       const savedProfile = localStorage.getItem(`profile_${user}`);
-      if (savedProfile) {
-        setProfile(JSON.parse(savedProfile));
-      }
+      if (savedProfile) setProfile(JSON.parse(savedProfile));
     }
   }, [user]);
 
-  // ✅ Save profile changes to localStorage (always up to date)
   useEffect(() => {
-    if (user) {
-      localStorage.setItem(`profile_${user}`, JSON.stringify(profile));
-    }
+    if (user) localStorage.setItem(`profile_${user}`, JSON.stringify(profile));
   }, [profile, user]);
 
-  // ---------------- AUTH HANDLERS ----------------
   const handleAuthChange = (e) => {
     const { name, value } = e.target;
     setAuthData((prev) => ({ ...prev, [name]: value }));
@@ -50,25 +43,21 @@ export default function App() {
   const handleSignup = (e) => {
     e.preventDefault();
     const users = JSON.parse(localStorage.getItem("users") || "[]");
-
     if (users.find((u) => u.email === authData.email)) {
       alert("User already exists. Please sign in.");
       setIsSignup(false);
     } else {
       users.push(authData);
       localStorage.setItem("users", JSON.stringify(users));
-
       const newProfile = {
         name: authData.name,
-        title: "Frontend Developer",
+        title: "Field",
         bio: "",
         skills: "",
         image: defaultAvatar,
         resume: "",
       };
-
       localStorage.setItem(`profile_${authData.email}`, JSON.stringify(newProfile));
-
       alert("✅ Account created successfully! Please sign in now.");
       setIsSignup(false);
       setAuthData({ email: "", password: "", name: "" });
@@ -81,25 +70,20 @@ export default function App() {
     const found = users.find(
       (u) => u.email === authData.email && u.password === authData.password
     );
-
     if (found) {
       localStorage.setItem("user", authData.email);
       setUser(authData.email);
-
-      // ✅ Restore profile immediately after login
       const savedProfile = localStorage.getItem(`profile_${authData.email}`);
-      if (savedProfile) {
-        setProfile(JSON.parse(savedProfile));
-      } else {
+      if (savedProfile) setProfile(JSON.parse(savedProfile));
+      else
         setProfile({
           name: found.name || "Your Name",
-          title: "Frontend Developer",
+          title: "Field",
           bio: "",
           skills: "",
           image: defaultAvatar,
           resume: "",
         });
-      }
     } else {
       alert("Invalid credentials. Try again or sign up.");
     }
@@ -110,7 +94,6 @@ export default function App() {
     setUser(null);
   };
 
-  // ---------------- PROFILE HANDLERS ----------------
   const handleParamChange = (e) => {
     const { name, value } = e.target;
     setParams((prev) => ({ ...prev, [name]: value }));
@@ -119,7 +102,6 @@ export default function App() {
   const handleImageUpload = (e) => {
     const file = e.target.files[0];
     if (!file) return;
-
     const reader = new FileReader();
     reader.onloadend = () => {
       const updated = { ...profile, image: reader.result };
@@ -129,16 +111,6 @@ export default function App() {
     reader.readAsDataURL(file);
   };
 
-  const handleResumeUpload = (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
-
-    const updated = { ...profile, resume: file.name };
-    setProfile(updated);
-    localStorage.setItem(`profile_${user}`, JSON.stringify(updated));
-  };
-
-  // ---------------- AUTH PAGE ----------------
   if (!user) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gradient-to-tr from-blue-500 via-purple-600 to-pink-500 text-white">
@@ -223,7 +195,6 @@ export default function App() {
     );
   }
 
-  // ---------------- MAIN PAGE ----------------
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-gray-100">
       {/* Navbar */}
@@ -233,14 +204,14 @@ export default function App() {
         transition={{ duration: 0.6 }}
         className="flex justify-between items-center bg-white/70 backdrop-blur-lg shadow-md rounded-xl mx-6 mt-4 px-6 py-3"
       >
-        <h3 className="text-2xl font-bold text-blue-600">💼 GitHub Jobs Pro</h3>
+        <div className="flex items-center gap-3">
+          <img src="/logo.png" alt="JobFinder Logo" className="w-12 h-12 rounded-full object-cover" />
+          <h3 className="text-2xl font-bold text-blue-600">JobFinder</h3>
+        </div>
+
         <div className="flex items-center gap-3">
           <span className="text-gray-600 font-semibold">{user}</span>
-          <img
-            src={profile.image || defaultAvatar}
-            alt="avatar"
-            className="w-10 h-10 rounded-full border border-gray-300"
-          />
+          <img src={profile.image || defaultAvatar} alt="avatar" className="w-10 h-10 rounded-full border border-gray-300" />
           <button
             onClick={handleLogout}
             className="text-sm bg-red-500 text-white px-3 py-1 rounded-md hover:bg-red-600 transition"
@@ -259,54 +230,69 @@ export default function App() {
           className="bg-white/80 backdrop-blur-md rounded-2xl shadow-md p-6 col-span-1"
         >
           <div className="text-center">
-            <img
-              src={profile.image || defaultAvatar}
-              alt="avatar"
-              className="w-24 h-24 mx-auto rounded-full mb-3"
-            />
+            <img src={profile.image || defaultAvatar} alt="avatar" className="w-24 h-24 mx-auto rounded-full mb-3" />
             <button
               onClick={() => document.getElementById("imageUpload").click()}
               className="text-sm text-blue-600 hover:underline"
             >
               Change Photo
             </button>
-            <input
-              id="imageUpload"
-              type="file"
-              accept="image/*"
-              className="hidden"
-              onChange={handleImageUpload}
-            />
+            <input id="imageUpload" type="file" accept="image/*" className="hidden" onChange={handleImageUpload} />
 
             <h4 className="mt-3 text-lg font-semibold">{profile.name}</h4>
             <p className="text-gray-500">{profile.title}</p>
-            {profile.bio && (
-              <p className="mt-2 text-gray-600 italic text-sm">{profile.bio}</p>
-            )}
+            {profile.bio && <p className="mt-2 text-gray-600 italic text-sm">{profile.bio}</p>}
 
             <button
               onClick={() => setShowModal(true)}
               className="mt-3 text-sm px-3 py-1 bg-gradient-to-r from-blue-500 to-indigo-600 text-white rounded-md hover:from-indigo-600 hover:to-blue-500 transition"
             >
               ✏️ Edit Profile
-            </button>
+            </button> {/* ✅ closed correctly */}
 
-            <button
-              onClick={() => document.getElementById("resumeUpload").click()}
-              className="mt-3 text-sm px-3 py-1 bg-blue-500 text-white rounded-md hover:bg-blue-600 transition"
-            >
-              📄 Upload Resume
-            </button>
-            <input
-              id="resumeUpload"
-              type="file"
-              accept=".pdf,.doc,.docx"
-              className="hidden"
-              onChange={handleResumeUpload}
-            />
-            {profile.resume && (
-              <p className="text-green-600 text-sm mt-2">✅ {profile.resume}</p>
-            )}
+            {/* Resume Upload Section */}
+            <div className="mt-4">
+              <button
+                onClick={() => document.getElementById("resumeUpload").click()}
+                className="text-sm px-3 py-1 bg-blue-500 text-white rounded-md hover:bg-blue-600 transition"
+              >
+                📄 {profile.resume ? "Update Resume" : "Upload Resume"}
+              </button>
+
+              <input
+                id="resumeUpload"
+                type="file"
+                accept=".pdf,.doc,.docx"
+                className="hidden"
+                onChange={(e) => {
+                  const file = e.target.files[0];
+                  if (file) {
+                    const reader = new FileReader();
+                    reader.onloadend = () => {
+                      const updated = { ...profile, resume: reader.result, resumeName: file.name };
+                      setProfile(updated);
+                      localStorage.setItem(`profile_${user}`, JSON.stringify(updated));
+                    };
+                    reader.readAsDataURL(file);
+                  }
+                }}
+              />
+
+              {profile.resume && (
+                <div className="mt-3 text-sm text-green-700 bg-green-50 p-2 rounded-md border border-green-200">
+                  ✅ <b>{profile.resumeName || "Resume Uploaded"}</b>
+                  <div className="mt-1">
+                    <a
+                      href={profile.resume}
+                      download={profile.resumeName || "Resume"}
+                      className="text-blue-600 underline hover:text-blue-800"
+                    >
+                      ⬇️ Download Resume
+                    </a>
+                  </div>
+                </div>
+              )}
+            </div>
           </div>
 
           <hr className="my-4" />
@@ -322,10 +308,7 @@ export default function App() {
                   transition={{ delay: index * 0.1 }}
                 >
                   <p className="font-medium">{skill.trim()}</p>
-                  <ProgressBar
-                    now={65 + (index * 7) % 25}
-                    label={`${65 + (index * 7) % 25}%`}
-                  />
+                  <ProgressBar now={65 + (index * 7) % 25} label={`${65 + (index * 7) % 25}%`} />
                 </motion.div>
               ))
             ) : (
@@ -372,12 +355,7 @@ export default function App() {
                 onChange={handleParamChange}
                 className="col-span-2"
               />
-              <Form.Select
-                name="type"
-                value={params.type}
-                onChange={handleParamChange}
-                className="col-span-1"
-              >
+              <Form.Select name="type" value={params.type} onChange={handleParamChange} className="col-span-1">
                 <option value="">All Types</option>
                 <option value="Remote">Remote</option>
                 <option value="Hybrid">Hybrid</option>
@@ -393,38 +371,24 @@ export default function App() {
             </div>
           )}
 
-          {error && (
-            <p className="text-center text-red-600 mt-4">
-              ⚠️ Failed to load jobs. Try again later.
-            </p>
-          )}
+          {error && <p className="text-center text-red-600 mt-4">⚠️ Failed to load jobs. Try again later.</p>}
 
           {!loading && Array.isArray(jobs) && jobs.length > 0 ? (
             jobs.map((job, index) => (
-              <motion.div
-                key={job.id || index}
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: index * 0.05 }}
-              >
+              <motion.div key={job.id || index} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: index * 0.05 }}>
                 <Job job={job} />
               </motion.div>
             ))
           ) : (
-            !loading && (
-              <p className="text-center text-gray-500 mt-4">
-                😕 No jobs found. Try different filters.
-              </p>
-            )
+            !loading && <p className="text-center text-gray-500 mt-4">😕 No jobs found. Try different filters.</p>
           )}
         </motion.div>
       </div>
 
       <footer className="text-center text-gray-600 my-6">
-        🌟 Built with ❤️ by <b>Soumitra Mahapatra</b> — <b>GitHub Jobs Pro</b>
+        🌟 Built by <b>Soumitra Mahapatra</b> — <b> Job Finder</b> All rights reserved.
       </footer>
 
-      {/* Profile Modal */}
       <ProfileModal
         show={showModal}
         onClose={() => setShowModal(false)}

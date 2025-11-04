@@ -1,6 +1,6 @@
 {
-  "short_name": "React App",
-  "name": "Create React App Sample",
+  "short_name": "JobFinder",
+  "name": "JobFinder - Smart Job Search App",
   "icons": [
     {
       "src": "favicon.ico",
@@ -8,18 +8,17 @@
       "type": "image/x-icon"
     },
     {
-      "src": "logo192.png",
+      "src": "logo.png",
       "type": "image/png",
       "sizes": "192x192"
-    },
-    {
-      "src": "logo512.png",
-      "type": "image/png",
-      "sizes": "512x512"
     }
   ],
   "start_url": ".",
   "display": "standalone",
-  "theme_color": "#000000",
-  "background_color": "#ffffff"
+  "theme_color": "#0A58CA",
+  "background_color": "#FFFFFF",
+  "description": "JobFinder helps you find your dream job quickly and easily with a clean, modern interface.",
+  "orientation": "portrait",
+  "scope": "."
 }
+

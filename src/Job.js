@@ -27,34 +27,31 @@ export default function Job({ job }) {
       ? cleaned.slice(0, 220) + "..."
       : cleaned;
 
-  const logo =
-    job.company_logo ||
-    job.logo ||
-    job.company_logo_url ||
-    `https://ui-avatars.com/api/?name=${encodeURIComponent(
-      job.company || "Company"
-    )}&background=random`;
-
   const location =
     job.candidate_required_location ||
     job.location ||
     "Location not specified";
+
   const salary =
     job.salary || job.salary_range || job.salary_min || job.salary_max
-      ? `${job.salary || job.salary_range || `${job.salary_min || ""} - ${
-          job.salary_max || ""
-        }`}`
+      ? `${job.salary || job.salary_range || `${job.salary_min || ""} - ${job.salary_max || ""}`}`
       : null;
+
+  const logo =
+    job.company_logo ||
+    job.logo ||
+    job.company_logo_url ||
+    "https://cdn-icons-png.flaticon.com/512/3135/3135768.png";
 
   return (
     <>
       <Card className="shadow-sm mb-3 border-0 rounded-3 hover-card">
         <Card.Body>
           <div className="d-flex align-items-start">
-            {/* Company Logo */}
+            {/* Job Logo */}
             <img
               src={logo}
-              alt={job.company || "Company Logo"}
+              alt="Job Logo"
               style={{
                 width: 70,
                 height: 70,
@@ -77,12 +74,7 @@ export default function Job({ job }) {
                   <h5 className="mb-1 fw-semibold" style={{ color: "#0A58CA" }}>
                     {job.title || "Untitled Role"}
                   </h5>
-                  <div className="text-muted small">
-                    {job.company || "Unknown Company"}
-                  </div>
-                  <div className="text-muted small mt-1">
-                    📍 {location}
-                  </div>
+                  <div className="text-muted small mt-1">📍 {location}</div>
                   {salary && (
                     <div
                       className="small mt-1"
@@ -152,15 +144,20 @@ export default function Job({ job }) {
       </Card>
 
       {/* Job Detail Modal */}
-      <Modal show={showModal} onHide={() => setShowModal(false)} centered size="lg">
+      <Modal
+        show={showModal}
+        onHide={() => setShowModal(false)}
+        centered
+        size="lg"
+      >
         <Modal.Header closeButton>
-          <Modal.Title>{job.title}</Modal.Title>
+          <Modal.Title>{job.title || "Job Details"}</Modal.Title>
         </Modal.Header>
         <Modal.Body style={{ maxHeight: "65vh", overflowY: "auto" }}>
           <div className="d-flex align-items-center mb-3">
             <img
               src={logo}
-              alt={job.company || "Company Logo"}
+              alt="Job Logo"
               style={{
                 width: 60,
                 height: 60,
@@ -177,7 +174,6 @@ export default function Job({ job }) {
               }}
             />
             <div>
-              <div className="fw-semibold">{job.company}</div>
               <div className="text-muted small">📍 {location}</div>
               {salary && (
                 <div className="small mt-1 text-success">💰 {salary}</div>
@@ -216,6 +212,7 @@ export default function Job({ job }) {
     </>
   );
 }
+
 
 
 
